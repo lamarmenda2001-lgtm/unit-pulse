@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Unit Pulse — Fluid CSS Clamp Calculator</title>
+  <style>
+    :root { --bg:#0f1419; --card:#171e26; --fg:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --border:#2b3542; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--fg); padding:32px 16px; }
+    main { max-width:740px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; }
+    h1 { margin:0 0 8px; font-size:1.5rem; }
+    p { margin:0 0 20px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+    label { display:flex; flex-direction:column; gap:6px; font-size:0.85rem; color:var(--muted); }
+    input { background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:9px 10px; font-size:0.95rem; }
+    pre { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:14px; overflow:auto; color:var(--accent); font-size:0.95rem; }
+    .preview { margin-top:16px; padding:16px; border:1px dashed var(--border); border-radius:8px; }
+    button { background:var(--accent); color:#0b1117; border:0; border-radius:8px; padding:9px 14px; font-weight:600; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Unit Pulse</h1>
+    <p>Compute clean CSS <code>clamp()</code> expressions from viewport breakpoints.</p>
+    <div class="grid">
+      <label>Min Size (px)<input id="minPx" type="number" value="16" /></label>
+      <label>Max Size (px)<input id="maxPx" type="number" value="32" /></label>
+      <label>Min Viewport (px)<input id="minVw" type="number" value="360" /></label>
+      <label>Max Viewport (px)<input id="maxVw" type="number" value="1280" /></label>
+      <label>Root Font (px)<input id="rootPx" type="number" value="16" /></label>
+    </div>
+    <pre id="out"></pre>
+    <button id="copyBtn">Copy CSS</button>
+    <div class="preview" id="sample">Fluid scale preview text — resize window or tweak inputs.</div>
+  </main>
+  <script>
+    const ids = ['minPx','maxPx','minVw','maxVw','rootPx'];
+    const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+    const out = document.getElementById('out');
+    const sample = document.getElementById('sample');
+    function update() {
+      const minPx = +els.minPx.value || 16, maxPx = +els.maxPx.value || 32;
+      const minVw = +els.minVw.value || 360, maxVw = +els.maxVw.value || 1280;
+      const root = +els.rootPx.value || 16;
+      const minRem = +(minPx / root).toFixed(4);
+      const maxRem = +(maxPx / root).toFixed(4);
+      const slope = (maxPx - minPx) / Math.max(1, maxVw - minVw);
+      const yAxisRem = +((minPx - slope * minVw) / root).toFixed(4);
+      const vw = +(slope * 100).toFixed(4);
+      const sign = vw >= 0 ? '+' : '-';
+      const expr = `clamp(${minRem}rem, ${yAxisRem}rem ${sign} ${Math.abs(vw)}vw, ${maxRem}rem)`;
+      out.textContent = `--fluid-size: ${expr};`;
+      sample.style.fontSize = expr;
+    }
+    ids.forEach(id => els[id].addEventListener('input', update));
+    document.getElementById('copyBtn').addEventListener('click', () => navigator.clipboard?.writeText(out.textContent));
+    update();
+  </script>
+</body>
+</html>
